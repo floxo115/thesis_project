@@ -1,0 +1,13 @@
+services:
+  thesis:
+    build: .
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    volumes:
+      - .:/app                # Syncs code for live editing
+    shm_size: '32gb'          # Important: PyTorch needs high shared memory for DataLoader
