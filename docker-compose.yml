@@ -9,5 +9,6 @@ services:
               count: 1
               capabilities: [gpu]
     volumes:
-      - .:/app                # Syncs code for live editing
+      - ./src:/app                # Syncs code for live editing
+      - ./datasets:/app/datasets
     shm_size: '32gb'          # Important: PyTorch needs high shared memory for DataLoader
