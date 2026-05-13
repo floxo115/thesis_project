@@ -6,19 +6,19 @@ import pandas as pd
 import sympy as sp
 
 
-def apply_rules(ruleset: Iterable[str], dataset: pandas.DataFrame) -> pandas.DataFrame:
+def apply_rules(ruleset: List[str], dataset: pandas.DataFrame) -> pandas.DataFrame:
     """
     This function applies a given rule set to a dataset and returns a dataframe showing which rule fired for which example.
     An example usage can be found at the bottom of this file.
 
-    :param ruleset: An iterable collection of strings representing rules the sympy format (| OR, & AND, >> IMPLICATION,
+    :param ruleset: A list of strings representing rules the sympy format (| OR, & AND, >> IMPLICATION,
     << IMPLICATION, ~ NEGATION)
     :param dataset: A pandas.DataFrame containing the dataset. The values are boolean.
     :return: A dataframe showing which rule fired for which example. The rows represent examples and columns the rules.
     """
 
     # create a results dataframe with the needed dimension (examples, rules)
-    results = pd.DataFrame(data=np.zeros(shape=(len(dataset), len(rules))), index=dataset.index, dtype=int)
+    results = pd.DataFrame(data=np.zeros(shape=(len(dataset), len(ruleset))), index=dataset.index, dtype=int)
 
     # for each rule in the ruleset we create a column in the results dataframe
     for rule_idx, rule in enumerate(ruleset):
