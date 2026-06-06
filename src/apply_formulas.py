@@ -4,6 +4,8 @@ import numpy as np
 import pandas
 import pandas as pd
 import sympy as sp
+from sympy import sympify, simplify
+from sympy.logic.inference import satisfiable
 
 
 def apply_rules(ruleset: List[str], dataset: pandas.DataFrame) -> pandas.DataFrame:
@@ -36,15 +38,42 @@ def __apply_rule(rule: str, dataset: pandas.DataFrame) -> pandas.Series:
     :return: a dataframe containing only one column with 0 if the rule did not fire and else 1
     """
 
-    # we create a tuple of sympy variables (x[0]...x[len_of_variables_in_dataset - 1]
-    x= sp.symbols(f'x0:{dataset.shape[1]}')
+    # we create "KB and assignments and not target" for each example and check if there is a model for this formula
+    # if there is no such model then the formula is a contradiction and its negation is valid
+    # so "not(KB and assignment and not y0) == not(KB and assignment) or y0 == (KB and assignment) -> y0" is true for all
+    # assignments. So for the given assignment there is no path through the KB that does not lead to y0
+    kb_string = rule
+    query = "~y0"
 
-    # the rule string is evaluated according to the sympy scheme
-    rule = eval(rule)
+    results = []
 
-    # we apply the rule on every row in the dataset and store the result in a new dataframe
-    results =  dataset.apply(lambda row: int(bool(rule.subs({x[i]: row.iloc[i] for i in range(len(row))}))), axis=1)
-    return results
+    # doing this with an iteration is considered bad but for prototyping it is easieer
+    for row in dataset.iterrows():
+        assignment = []
+
+        # we go through all features of the example
+        for i, el in enumerate(row[1]):
+            # this creates literals with the respective polarity
+            assignment.append(f"{'~' if not el else ''}x{i}")
+
+        # we join we create the assignment by joining the literals with conjunctions
+        assignment =  " & ".join(assignment)
+
+        # this gives the full formula that we want to check for unsatisfiability
+        formula = f"({kb_string}) & ({assignment}) & ({query})"
+
+        # we need to do this because sympy wants it
+        formula = simplify(formula)
+
+        # if the formula is unsat we give back True and if has a model we return False
+        result = 1 if satisfiable(formula) == False else 0
+        # print(result)
+
+        results.append(result)
+
+    return pd.Series(results)
+
+
 
 def evaluate_rules(rule_results: pd.DataFrame, labels: pd.Series)-> Tuple[np.ndarray, List[np.ndarray]]:
     """
